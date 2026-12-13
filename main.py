@@ -1,24 +1,32 @@
 import os
 from glob import glob
+from collections import deque
 
-path = glob(os.getenv('MAKEFUN_INPUT_DIR', '/input') + '/*.in')[0]
-lines = iter(open(path))
+source = glob(os.environ.get('MAKEFUN_INPUT_DIR', '/input') + '/*.in')[0]
+lines = iter(open(source))
 answers = []
-for _ in range(int(next(lines))):
-    height, width = map(int, next(lines).split())
-    border = '#' * (width + 2)
-    grid = list(border + ''.join('#' + next(lines).strip() + '#' for _ in range(height)) + border)
-    start = grid.index('S')
-    end = grid.index('E')
-    queue = [start]
-    distance = {start: 0}
-    for cell in queue:
-        if cell == end:
+for case in range(int(next(lines))):
+    rows, cols = map(int, next(lines).split())
+    maze = [list(next(lines).strip()) for _ in range(rows)]
+    for r in range(rows):
+        for c in range(cols):
+            if maze[r][c] == 'S':
+                start = (r, c)
+            if maze[r][c] == 'E':
+                end = (r, c)
+    queue = deque([(start[0], start[1], 0)])
+    maze[start[0]][start[1]] = '#'
+    result = -1
+    while queue:
+        r, c, distance = queue.popleft()
+        if (r, c) == end:
+            result = distance
             break
-        for neighbor in (cell - 1, cell + 1, cell - width - 2, cell + width + 2):
-            if grid[neighbor] != '#' and neighbor not in distance:
-                distance[neighbor] = distance[cell] + 1
-                queue.append(neighbor)
-    answers.append(str(distance.get(end, -1)))
-out = os.getenv('MAKEFUN_OUTPUT_DIR', '/output')
-open(out + '/' + os.path.basename(path)[:-3] + '.out', 'w').write('\n'.join(answers) + '\n')
+        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and maze[nr][nc] != '#':
+                maze[nr][nc] = '#'
+                queue.append((nr, nc, distance + 1))
+    answers.append(str(result))
+target = os.environ.get('MAKEFUN_OUTPUT_DIR', '/output')
+open(target + '/' + os.path.basename(source)[:-3] + '.out', 'w').write('\n'.join(answers) + '\n')

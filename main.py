@@ -1,32 +1,24 @@
 import os
-from collections import deque
-from pathlib import Path
+from glob import glob
 
-input_dir = Path(os.environ.get('MAKEFUN_INPUT_DIR', '/input'))
-output_dir = Path(os.environ.get('MAKEFUN_OUTPUT_DIR', '/output'))
-input_file = next(input_dir.glob('*.in'))
-lines = iter(input_file.read_text().splitlines())
+path = glob(os.getenv('MAKEFUN_INPUT_DIR', '/input') + '/*.in')[0]
+lines = iter(open(path))
 answers = []
 for _ in range(int(next(lines))):
     height, width = map(int, next(lines).split())
-    grid = ''.join(next(lines) for _ in range(height))
+    border = '#' * (width + 2)
+    grid = list(border + ''.join('#' + next(lines).strip() + '#' for _ in range(height)) + border)
     start = grid.index('S')
     end = grid.index('E')
-    queue = deque([(start, 0)])
-    visited = {start}
-    distance = -1
-    while queue:
-        cell, steps = queue.popleft()
+    queue = [start]
+    distance = {start: 0}
+    for cell in queue:
         if cell == end:
-            distance = steps
             break
-        row, column = divmod(cell, width)
-        for y, x in ((row - 1, column), (row + 1, column),
-                     (row, column - 1), (row, column + 1)):
-            neighbor = y * width + x
-            if 0 <= y < height and 0 <= x < width and grid[neighbor] != '#' and neighbor not in visited:
-                visited.add(neighbor)
-                queue.append((neighbor, steps + 1))
-    answers.append(str(distance))
-output_dir.mkdir(parents=True, exist_ok=True)
-(output_dir / (input_file.stem + '.out')).write_text('\n'.join(answers) + '\n')
+        for neighbor in (cell - 1, cell + 1, cell - width - 2, cell + width + 2):
+            if grid[neighbor] != '#' and neighbor not in distance:
+                distance[neighbor] = distance[cell] + 1
+                queue.append(neighbor)
+    answers.append(str(distance.get(end, -1)))
+out = os.getenv('MAKEFUN_OUTPUT_DIR', '/output')
+open(out + '/' + os.path.basename(path)[:-3] + '.out', 'w').write('\n'.join(answers) + '\n')
